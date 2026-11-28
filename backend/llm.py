@@ -80,23 +80,36 @@ def _build_user(question: str, passages: list[dict]) -> str:
     return f"<question>{html.escape(question, quote=False)}</question>\n<sources>\n{sources}\n</sources>"
 
 
+def _words(t: str) -> set:
+    return set(re.findall(r"\w+", t.lower()))
+
+
 def _to_answer(out: dict) -> dict:
-    """Turns the model's claims into one answer string; the code (not the model) writes the [n] markers."""
+    """Turns the model's claims into one answer string; the code (not the model) writes the [n] markers.
+    Repeated claims (same words, or almost) are merged: the model often says one thing several times."""
     sufficient = bool(out.get("sufficient"))
-    parts = []
+    claims: list[tuple[str, set, set]] = []          # (text, words, source numbers)
     for c in out.get("claims") or []:
         text = re.sub(r"[\[\]]", "", str(c.get("text", ""))).strip().rstrip(".").strip()
         if not text:
             continue
-        nums = []
+        nums = set()
         for s in c.get("sources") or []:
             try:
-                nums.append(int(s))
+                nums.add(int(s))
             except (TypeError, ValueError):
                 pass
         if not nums:
             raise ValueError("claim without a source")
-        parts.append(f"{text} " + "".join(f"[{n}]" for n in sorted(set(nums))) + ".")
+        words = _words(text)
+        for prev in claims:
+            union = prev[1] | words
+            if union and len(prev[1] & words) / len(union) >= 0.6:   # same claim again
+                prev[2].update(nums)
+                break
+        else:
+            claims.append((text, words, nums))
+    parts = [f"{t} " + "".join(f"[{n}]" for n in sorted(nums)) + "." for t, _, nums in claims]
     return {"sufficient": sufficient, "answer": " ".join(parts)}
 
 

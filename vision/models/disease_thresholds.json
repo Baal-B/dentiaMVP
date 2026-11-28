@@ -1,9 +1,18 @@
 {
+  "approach": "D. Two-stage fine-tuning",
   "use_tta": false,
   "thresholds": {
-    "Impacted": 0.25,
+    "Impacted": 0.15,
     "Caries": 0.1,
-    "Periapical Lesion": 0.15,
-    "Deep Caries": 0.15
-  }
+    "Periapical Lesion": 0.2,
+    "Deep Caries": 0.2
+  },
+  "selected_on": "validation mAP50-95",
+  "imgsz": 1280,
+  "classes": [
+    "Impacted",
+    "Caries",
+    "Periapical Lesion",
+    "Deep Caries"
+  ]
 }
