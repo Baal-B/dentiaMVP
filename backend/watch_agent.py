@@ -8,6 +8,9 @@ import html
 import logging
 import os
 import re
+import difflib
+import unicodedata
+from urllib.parse import urljoin
 from datetime import datetime, timedelta, timezone
 import httpx
 
@@ -108,13 +111,49 @@ EVENT_SCHEMA = {
 }
 
 
-def _page_lines(url):
+def _fetch(url):
     r = httpx.get(url, timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0 (DentIA research)"})
     r.raise_for_status()
-    t = re.sub(r"(?is)<(script|style|noscript).*?</\1>", " ", r.text)
+    return r.text
+
+
+def _page_lines(raw):
+    t = re.sub(r"(?is)<(script|style|noscript).*?</\1>", " ", raw)
     t = re.sub(r"(?s)<[^>]+>", "\n", t)
     lines = (" ".join(html.unescape(l).split()) for l in t.splitlines())
     return [l for l in lines if l]
+
+
+def _fold(s):
+    """lower-case, no accents"""
+    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+
+
+def _page_links(base_url, raw_html):
+    """All absolute links of the page (no mailto/tel, not the page itself)."""
+    out = []
+    for h in re.findall(r'href=["\']([^"\'#]+)["\']', raw_html):
+        if h.startswith(("mailto:", "tel:", "javascript:")):
+            continue
+        u = urljoin(base_url, html.unescape(h))
+        if u.rstrip("/") != base_url.rstrip("/") and u not in out:
+            out.append(u)
+    return out
+
+
+def _detail_url(title, links):
+    """The event's own page: the link whose last path segment (a slug built from the title) best matches the title."""
+    want = "".join(re.findall(r"[a-z0-9]+", _fold(title)))
+    years = set(re.findall(r"20\d\d", want))
+    best, best_score = None, 0.0
+    for u in links:
+        slug = "".join(re.findall(r"[a-z0-9]+", _fold(u.rstrip("/").rsplit("/", 1)[-1])))
+        if len(slug) < 8 or (years and set(re.findall(r"20\d\d", slug)) - years):
+            continue                                        # too short, or another year's edition
+        score = difflib.SequenceMatcher(None, want, slug).ratio()
+        if score > best_score:
+            best, best_score = u, score
+    return best if best_score >= 0.8 else None
 
 
 def _date_context(lines, max_chars=3500):
@@ -163,6 +202,8 @@ def _save_event(ctx, src, ev):
         "title": ev["title"], "starts_on": ev["start"].isoformat(), "ends_on": ev["end"].isoformat(),
         "location": ev["location"], "url": ev["url"], "source_id": src["id"], "added_by": "agent",
     }, on_conflict="url", ignore_duplicates=True).execute()
+    if ev.get("detail_url"):
+        sb.table("events").update({"detail_url": ev["detail_url"]}).eq("url", ev["url"]).execute()
     return sb.table("events").select("id").eq("url", ev["url"]).limit(1).execute().data[0]["id"]
 
 
@@ -173,7 +214,8 @@ def _notify_event(ctx, event_id, src, ev):
             .eq("event_id", event_id).limit(1).execute().data:
         return False
     sb.table("notifications").insert({
-        "user_id": ctx["doctor_id"], "kind": "event", "event_id": event_id, "link": src["url"],
+        "user_id": ctx["doctor_id"], "kind": "event", "event_id": event_id,
+        "link": ev.get("detail_url") or src["url"],
         "title": f'Événement : {ev["title"][:140]}',
         "body": f'{ev["start"]:%d/%m/%Y}' + (f' → {ev["end"]:%d/%m/%Y}' if ev["end"] != ev["start"] else "")
                 + (f' · {ev["location"]}' if ev["location"] else "") + f' · Source : {src["name"]}',
@@ -188,7 +230,9 @@ def t_read_source(ctx, source):
     ctx["sources_read"].add(source)                      # marked first: a failing page is not retried
     status, events = "ok", []
     try:
-        lines = _page_lines(src["url"])
+        raw = _fetch(src["url"])
+        lines = _page_lines(raw)
+        links = _page_links(src["url"], raw)
         text_low = "\n".join(lines).lower()
         out = call_json(EVENT_SYSTEM, f"<page>\n{_esc(_date_context(lines))}\n</page>", EVENT_SCHEMA)
         today, seen = datetime.now().date(), set()
@@ -210,6 +254,7 @@ def t_read_source(ctx, source):
             country = country if country and country.lower() in text_low else ""
             events.append({"title": title, "start": start, "end": end, "key": key,
                            "url": f'{src["url"]}#{key}',      # unique per event, still opens the source page
+                           "detail_url": _detail_url(title, links),
                            "city": city, "country": country,
                            "location": ", ".join(x for x in (city, country) if x)})
     except Exception as ex:

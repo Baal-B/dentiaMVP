@@ -11,7 +11,7 @@ export default function Events() {
   useEffect(() => {
     markEventsSeen()
     const today = new Date().toISOString().slice(0, 10)
-    supabase.from('events').select('id, title, starts_on, ends_on, location, url')
+    supabase.from('events').select('id, title, starts_on, ends_on, location, url, detail_url')
       .gte('starts_on', today).order('starts_on').then(({ data }) => setRows(data || []))
   }, [])
 
@@ -27,7 +27,7 @@ export default function Events() {
       ) : (
         <div className="ev-list">
           {rows.map((e) => (
-            <a key={e.id} className="ev-item" href={e.url} target="_blank" rel="noreferrer">
+            <a key={e.id} className="ev-item" href={e.detail_url || e.url} target="_blank" rel="noreferrer">
               <strong>{e.title}</strong>
               <span>
                 {fmt(e.starts_on)}{e.ends_on && e.ends_on !== e.starts_on ? ` → ${fmt(e.ends_on)}` : ''}

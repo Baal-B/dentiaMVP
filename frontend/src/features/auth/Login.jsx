@@ -80,6 +80,7 @@ export default function Login() {
         </button>
 
         {error && <p className="clinic-error">{error}</p>}
+        <p><Link to="/register">Nouveau praticien ? Créer un compte</Link></p>
         <p><Link to="/cabinets">Vous êtes patient ? Trouver un cabinet</Link></p>
       </form>
     </div>

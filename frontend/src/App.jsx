@@ -23,12 +23,15 @@ import SecretaryPatients from './features/secretary/SecretaryPatients'
 import Cabinets from './features/booking/Cabinets'
 import Events from './features/events/Events'
 import Assistant from './features/assistant/Assistant'
+import Register from './features/auth/Register'
+
 
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
       <Route path="/reserver/:slug" element={<PublicBooking />} />
       <Route path="/cabinets" element={<Cabinets />} />
       <Route element={<ProtectedRoute />}>
