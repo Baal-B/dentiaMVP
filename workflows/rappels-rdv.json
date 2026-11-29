@@ -43,7 +43,7 @@
     },
     {
       "parameters": {
-        "fromEmail": "DentIA <houmembellanes12@gmail.com>",
+        "fromEmail": "DentIA <placeholder@gmail.com>",
         "toEmail": "={{ $json.email }}",
         "subject": "Rappel : votre rendez-vous de demain",
         "html": "=<p>Bonjour {{ $json.first_name }},</p>\n<p>Nous vous rappelons votre rendez-vous au cabinet <strong>{{ $json.practice_name }}</strong> :\n<strong>{{ new Date($json.starts_at).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }}</strong>.</p>\n<p>Pour toute modification, appelez le {{ $json.practice_phone }}.</p>\n<p>À demain !</p>",

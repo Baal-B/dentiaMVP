@@ -91,8 +91,8 @@
   },
   {
    "parameters": {
-    "fromEmail": "DentIA <houmembellanes12@gmail.com>",
-    "toEmail": "belsembellanes@gmail.com",
+    "fromEmail": "DentIA <placeholder@gmail.com>",
+    "toEmail": "placeholder@gmail.com",
     "subject": "DentIA : mise à jour de l'index RAG (v2)",
     "html": "=<p>Mise à jour hebdomadaire de l'index des recommandations terminée.</p>\n<p>Statistiques de l'index :</p>\n<pre>{{ $json.stdout }}</pre>\n<p>Vérifiez que le nombre de passages n'a pas diminué (13 612 au départ). Sauvegarde : dossier chroma_db_backup.</p>",
     "options": {}
