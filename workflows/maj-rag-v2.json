@@ -1,0 +1,184 @@
+{
+ "name": "DentIA - Mise à jour de l'index RAG v2 (recommandations)",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "weeks",
+       "triggerAtDay": [
+        0
+       ],
+       "triggerAtHour": 3
+      }
+     ]
+    }
+   },
+   "id": "schedule-trigger",
+   "name": "Schedule Trigger",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.4,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "command": "cd /d \"C:\\Users\\R I B\\Documents\\dentiaMVP\\rag\" && (if exist chroma_db_backup rmdir /s /q chroma_db_backup) & xcopy chroma_db chroma_db_backup /E /I /Q"
+   },
+   "id": "sauvegarde",
+   "name": "1 Sauvegarde de l'index",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "command": "cd /d \"C:\\Users\\R I B\\Documents\\dentiaMVP\\rag\" && .venv\\Scripts\\python.exe -m dentia_rag.collect discover --max-per-query 50 --from-year 2026 --sort cited"
+   },
+   "id": "collecte",
+   "name": "2 Chercher de nouveaux articles",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    520,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "command": "cd /d \"C:\\Users\\R I B\\Documents\\dentiaMVP\\rag\" && .venv\\Scripts\\python.exe -m dentia_rag.ingest --corpus data\\corpus --manifest data\\manifest.csv --manifest data\\manifest_manual.csv --manifest data\\manifest_collected.csv --out data\\processed\\chunks.jsonl --engine pymupdf"
+   },
+   "id": "ingest",
+   "name": "3 Documents vers passages",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    780,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "command": "cd /d \"C:\\Users\\R I B\\Documents\\dentiaMVP\\rag\" && .venv\\Scripts\\python.exe -m dentia_rag.store index --batch-size 64"
+   },
+   "id": "index",
+   "name": "4 Indexer (incremental)",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "command": "cd /d \"C:\\Users\\R I B\\Documents\\dentiaMVP\\rag\" && .venv\\Scripts\\python.exe -m dentia_rag.store stats"
+   },
+   "id": "stats",
+   "name": "5 Statistiques de l'index",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    1300,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "DentIA <houmembellanes12@gmail.com>",
+    "toEmail": "belsembellanes@gmail.com",
+    "subject": "DentIA : mise à jour de l'index RAG (v2)",
+    "html": "=<p>Mise à jour hebdomadaire de l'index des recommandations terminée.</p>\n<p>Statistiques de l'index :</p>\n<pre>{{ $json.stdout }}</pre>\n<p>Vérifiez que le nombre de passages n'a pas diminué (13 612 au départ). Sauvegarde : dossier chroma_db_backup.</p>",
+    "options": {}
+   },
+   "id": "envoyer-le-bilan",
+   "name": "Envoyer le bilan",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    1560,
+    0
+   ]
+  }
+ ],
+ "pinData": {},
+ "connections": {
+  "Schedule Trigger": {
+   "main": [
+    [
+     {
+      "node": "1 Sauvegarde de l'index",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "1 Sauvegarde de l'index": {
+   "main": [
+    [
+     {
+      "node": "2 Chercher de nouveaux articles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "2 Chercher de nouveaux articles": {
+   "main": [
+    [
+     {
+      "node": "3 Documents vers passages",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "3 Documents vers passages": {
+   "main": [
+    [
+     {
+      "node": "4 Indexer (incremental)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "4 Indexer (incremental)": {
+   "main": [
+    [
+     {
+      "node": "5 Statistiques de l'index",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "5 Statistiques de l'index": {
+   "main": [
+    [
+     {
+      "node": "Envoyer le bilan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {}
+}
