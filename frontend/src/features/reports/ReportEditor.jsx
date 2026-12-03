@@ -8,6 +8,42 @@ import { fmtDate, fullName } from '../../lib/format'
 import { KINDS } from '../../lib/labels'
 import { labelFr, pct } from '../../lib/findings'
 import { REPORT_DISCLAIMER } from '../../lib/report'
+import FindingsViewer from '../analysis/FindingsViewer'
+
+// The X-ray of the report with the boxes the doctor accepted (read-only)
+function ReportXray({ radiographId }) {
+  const [url, setUrl] = useState('')
+  const [boxes, setBoxes] = useState([])
+  useEffect(() => {
+    let alive = true
+    async function load() {
+      const { data: rg } = await supabase.from('radiographs').select('storage_path').eq('id', radiographId).maybeSingle()
+      if (!rg) return
+      const [{ data: signed }, { data: an }] = await Promise.all([
+        supabase.storage.from('radiographs').createSignedUrl(rg.storage_path, 3600),
+        supabase.from('analyses').select('validated_findings').eq('radiograph_id', radiographId)
+          .order('created_at', { ascending: false }).limit(1),
+      ])
+      if (!alive) return
+      setUrl(signed?.signedUrl ?? '')
+      setBoxes((an?.[0]?.validated_findings ?? []).filter((f) => f.decision === 'accepted' && f.bbox_xyxy))
+    }
+    load()
+    return () => { alive = false }
+  }, [radiographId])
+  if (!url) return null
+  return (
+    <div className="report-xray">
+      <FindingsViewer
+        url={url}
+        findings={boxes}
+        decisions={Object.fromEntries(boxes.map((f) => [f.id, 'accepted']))}
+        selectedId={null}
+        onSelect={() => {}}
+      />
+    </div>
+  )
+}
 
 const snapshot = (title, content, citations) => JSON.stringify([title, content, citations])
 const SECTION_LABEL = { observations: 'Observations', differential: 'Diagnostic différentiel', plan: 'Plan de traitement' }
@@ -265,6 +301,7 @@ export default function ReportEditor() {
             </Link>
           )}
         </div>
+        {content.radiograph?.id && <ReportXray radiographId={content.radiograph.id} />}
         {content.findings.length === 0 ? (
           <div className="clinic-empty">Aucune zone acceptée par le praticien.</div>
         ) : (

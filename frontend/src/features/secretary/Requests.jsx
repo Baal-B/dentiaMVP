@@ -5,6 +5,7 @@ import { fmtDate, fmtDateTime } from '../../lib/format'
 import { norm } from '../../lib/rx'
 import Pager from '../../components/Pager'
 import { usePager } from '../../lib/usePager'
+import { Phone, CalendarDays, CheckCircle2 } from 'lucide-react'
 
 const SLOT = { morning: 'matin', afternoon: 'après-midi', any: 'peu importe' }
 const STATUS = { confirmed: { text: 'Confirmée', cls: 'ok' }, declined: { text: 'Refusée', cls: 'danger' } }
@@ -115,13 +116,17 @@ export default function Requests() {
       <section className="clinic-card" style={{ marginBottom: 24 }}>
         <div className="clinic-card-header">
           <h2 className="clinic-card-title">
-            À traiter <span style={{ color: 'var(--clinic-muted)', fontWeight: 400 }}>({pending.length})</span>
+            À traiter {pending.length > 0 && <span className="clinic-pill info">{pending.length}</span>}
           </h2>
         </div>
         {loading ? (
           <div className="clinic-loading">Chargement…</div>
         ) : pending.length === 0 ? (
-          <div className="clinic-empty">Aucune demande en attente.</div>
+          <div className="clinic-empty">
+            <span className="clinic-empty-icon"><CheckCircle2 size={26} /></span>
+            <h3>Tout est à jour</h3>
+            <p>Aucune demande en attente.</p>
+          </div>
         ) : (
           <>
             <ul className="req-list">
@@ -130,9 +135,14 @@ export default function Requests() {
                 return (
                   <li key={r.id} className="req">
                     <div className="req-main">
-                      <strong>{r.last_name} {r.first_name}</strong>
-                      <span><a href={`tel:${r.phone}`}>{r.phone}</a>{r.email && ` · ${r.email}`}</span>
-                      <span>Souhaite le {fmtDate(r.preferred_date)} · {SLOT[r.preferred_slot]}</span>
+                      <div className="req-who">
+                        <span className="cab-avatar">{(r.first_name[0] + r.last_name[0]).toUpperCase()}</span>
+                        <div>
+                          <strong>{r.last_name} {r.first_name}</strong>
+                          <span><a href={`tel:${r.phone}`}><Phone size={13} /> {r.phone}</a>{r.email && ` · ${r.email}`}</span>
+                        </div>
+                      </div>
+                      <span className="req-when"><CalendarDays size={14} /> Souhaite le <strong>{fmtDate(r.preferred_date)}</strong> · {SLOT[r.preferred_slot]}</span>
                       {r.note && <span className="rx-muted">« {r.note} »</span>}
                       <small className="rx-muted">Reçue le {fmtDateTime(r.created_at)}</small>
                     </div>

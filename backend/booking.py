@@ -75,7 +75,8 @@ def open_doctor(slug: str) -> dict:
     if not SLUG_RE.match(slug):
         raise HTTPException(404, "Lien invalide")
     r = (sb.table("profiles")
-         .select("id, full_name, name_ar, title_fr, title_ar, practice_name, practice_address, practice_phone")
+         .select("id, full_name, name_ar, title_fr, title_ar, practice_name, practice_address, practice_phone, "
+                 "practice_city, practice_email")
          .eq("booking_slug", slug).eq("booking_open", True).in_("role", ["doctor", "admin"])         .limit(1).execute())
     if not r.data:
         raise HTTPException(404, "Lien invalide")

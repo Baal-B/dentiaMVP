@@ -175,7 +175,6 @@ class AssistantRequest(BaseModel):
 
 
 @app.post("/assistant")
-@app.post("/assistant")
 def ask_assistant(body: AssistantRequest, user=Depends(current_user)):
     # ownership checks (this client bypasses RLS)
     if body.patient_id:

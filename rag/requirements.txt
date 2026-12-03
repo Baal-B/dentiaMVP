@@ -5,3 +5,7 @@ fonttools>=4.0
 # Second PDF text extractor, used with: --engine pymupdf  (license: AGPL, note it in your license list)
 pymupdf>=1.24
 chromadb>=0.5
+# HTTP service (service.py)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+httpx>=0.27

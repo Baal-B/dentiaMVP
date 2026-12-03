@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Phone, Mail, AlertTriangle, Scan, CalendarPlus, Pill, Pencil, Smile } from 'lucide-react'
+import Avatar from '../../components/Avatar'
+import Odontogram from '../../components/Odontogram'
 import { supabase } from '../../lib/supabase'
 import { fmtDate, fmtDateTime } from '../../lib/format'
 import { KINDS, statusLabel, APPT_STATUS, REPORT_STATUS } from '../../lib/labels'
@@ -56,7 +58,7 @@ export default function PatientFile() {
         .select('id, starts_at, ends_at, status, reason')
         .eq('patient_id', id).order('starts_at', { ascending: false }),
       supabase.from('reports')
-        .select('id, title, status, created_at, signed_at')
+        .select('id, title, status, created_at, signed_at, content')
         .eq('patient_id', id).order('created_at', { ascending: false }),
       supabase.from('assistant_queries')
         .select('id, question, answer, citations, insufficient_evidence, llm_model, created_at')
@@ -78,7 +80,7 @@ export default function PatientFile() {
     if (r.data.length) {
       const [an, signed] = await Promise.all([
         supabase.from('analyses')
-          .select('radiograph_id, status, validation_status, created_at')
+          .select('radiograph_id, status, validation_status, validated_findings, created_at')
           .in('radiograph_id', r.data.map((x) => x.id))
           .order('created_at'),
         supabase.storage.from('radiographs')
@@ -145,29 +147,58 @@ export default function PatientFile() {
   const age = ageOf(patient.birth_date)
   const openQ = queries.find((q) => q.id === openQuery)
 
+  // every tooth finding we know about: signed/draft reports + validated AI analyses (accepted only)
+  const chart = [
+    ...reports.flatMap((r) => r.content?.findings ?? []),
+    ...Object.values(analyses).flatMap((a) =>
+      (a.validated_findings ?? []).filter((f) => f.decision === 'accepted')),
+  ]
+  const now = new Date()
+  const nextAppt = [...appts].reverse().find((a) => a.status === 'scheduled' && new Date(a.starts_at) > now)
+  const lastVisit = appts.find((a) => a.status === 'completed')
+  const visits = appts.filter((a) => a.status === 'completed').length
+  const hasHistory = !!patient.medical_history?.trim()
+
   return (
     <>
       <Link to="/patients" className="clinic-back">
         <ArrowLeft size={18} /> Patients
       </Link>
 
-      <div className="clinic-file-head">
-        <div>
-          <h1 className="clinic-page-title" style={{ marginBottom: 2 }}>
-            {patient.last_name} {patient.first_name}
-          </h1>
-          <p className="clinic-page-sub" style={{ marginBottom: 0 }}>
-            {[age != null && `${age} ans`, patient.sex && { F: 'Femme', M: 'Homme', other: 'Autre' }[patient.sex]]
-              .filter(Boolean).join(' · ') || 'Informations incomplètes'}
-          </p>
+      <section className="pf-hero">
+        <div className="pf-id">
+          <Avatar first={patient.first_name} last={patient.last_name} size={76} />
+          <div>
+            <h1 className="clinic-page-title">{patient.last_name} <em>{patient.first_name}</em></h1>
+            <p className="clinic-page-sub">
+              {[age != null && `${age} ans`, patient.sex && { F: 'Femme', M: 'Homme', other: 'Autre' }[patient.sex]]
+                .filter(Boolean).join(' · ') || 'Informations incomplètes'}
+            </p>
+            <div className="pf-contact">
+              {patient.phone && <a href={`tel:${patient.phone}`}><Phone size={14} /> {patient.phone}</a>}
+              {patient.email && <a href={`mailto:${patient.email}`}><Mail size={14} /> {patient.email}</a>}
+            </div>
+          </div>
         </div>
-        <div className="clinic-actions">
-          <Link to={`/analysis?patient=${id}`} className="clinic-btn clinic-btn-primary">Nouvelle analyse</Link>
-          <Link to={`/appointments?patient=${id}`} className="clinic-btn clinic-btn-ghost">Nouveau rendez-vous</Link>
-          <Link to={`/prescriptions?patient=${id}`} className="clinic-btn clinic-btn-ghost">Nouvelle ordonnance</Link>
-          {!draft && <button className="clinic-btn clinic-btn-ghost" onClick={startEdit}>Modifier</button>}
+        <div className="pf-stats">
+          <div><span>Visites</span><strong>{visits}</strong></div>
+          <div><span>Dernière visite</span><strong>{lastVisit ? fmtDate(lastVisit.starts_at) : '—'}</strong></div>
+          <div className={nextAppt ? 'hl' : ''}><span>Prochain RDV</span><strong>{nextAppt ? fmtDateTime(nextAppt.starts_at) : '—'}</strong></div>
         </div>
-      </div>
+        <div className="clinic-actions pf-actions">
+          <Link to={`/analysis?patient=${id}`} className="clinic-btn clinic-btn-primary"><Scan size={16} /> Nouvelle analyse</Link>
+          <Link to={`/appointments?patient=${id}`} className="clinic-btn clinic-btn-ghost"><CalendarPlus size={16} /> Rendez-vous</Link>
+          <Link to={`/prescriptions?patient=${id}`} className="clinic-btn clinic-btn-ghost"><Pill size={16} /> Ordonnance</Link>
+          {!draft && <button className="clinic-btn clinic-btn-ghost" onClick={startEdit}><Pencil size={16} /> Modifier</button>}
+        </div>
+      </section>
+
+      {hasHistory && !draft && (
+        <div className="pf-alert">
+          <AlertTriangle size={18} />
+          <div><strong>Antécédents médicaux</strong><span>{patient.medical_history}</span></div>
+        </div>
+      )}
 
       {error && <p className="clinic-error">{error}</p>}
 
@@ -232,6 +263,17 @@ export default function PatientFile() {
               </div>
             </dl>
           )}
+        </div>
+      </section>
+
+      {/* ---------- Schéma dentaire ---------- */}
+      <section className="clinic-card" style={{ marginBottom: 24 }}>
+        <div className="clinic-card-header">
+          <h2 className="clinic-card-title"><Smile size={18} /> Schéma dentaire</h2>
+          <span className="rx-muted" style={{ fontSize: 13 }}>D'après les rapports et les analyses validées</span>
+        </div>
+        <div className="clinic-card-body">
+          <Odontogram findings={chart} />
         </div>
       </section>
 

@@ -1,16 +1,54 @@
-# React + Vite
+# DentIA
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+AI decision support for dental practices: X-ray analysis, a literature assistant with cited sources,
+appointments, reports, prescriptions, and online booking for patients.
 
-Currently, two official plugins are available:
+> Decision support only. Every AI suggestion must be reviewed and confirmed by a qualified dentist.
+> This project uses **synthetic patient data only**.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## What is inside
 
-## React Compiler
+| Folder | Role | Port |
+|---|---|---|
+| `frontend/` | React + Vite app: doctor, secretary and public patient pages | 5173 |
+| `backend/` | FastAPI API: analyses, assistant, reports, secretaries, watch agent | 8000 |
+| `vision/` | DENTEX YOLO models (caries, deep caries, periapical lesions, impacted teeth, tooth numbers) | 8002 |
+| `rag/` | Literature retrieval (ChromaDB + bge-m3), see `rag/README.md` | 8003 |
+| `rag-mock/` | PubMed search + ingestion used by the automatic watch agent | 8001 |
+| `db/` | Supabase SQL migrations (run in order), plus `seed_demo.sql` | — |
+| `workflows/` | n8n workflows (appointment reminders, RAG updates) | — |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The database and authentication run on Supabase. The answer model runs locally with Ollama.
 
-## Expanding the Oxlint configuration
+## Run it (Windows)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Requirements: Python 3.10–3.12, Node.js, [Ollama](https://ollama.com).
+
+```powershell
+cd dentiaMVP
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\setup.ps1                  # once: builds the Python environments of every service
+cd frontend; npm install; cd ..   # once
+ollama pull bge-m3           # once: embedding model
+ollama pull qwen2.5:3b       # once: answer model
+.\start.ps1                  # every time: opens one window per service
+```
+
+Then open http://localhost:5173.
+
+Configuration lives in `backend/.env`, `frontend/.env.local`, `rag/.env` and `rag-mock/.env`
+(copy the matching `.env.example` files). Never commit them.
+
+## Demo data
+
+`db/seed_demo.sql` fills the practice of one doctor with a realistic history (24 synthetic patients,
+about 400 appointments over 12 weeks, reports, prescriptions, patient requests). Run it once in the
+Supabase SQL Editor; `db/seed_demo_undo.sql` removes all of it. Seeded patients have no email address,
+so the n8n reminder workflow never contacts them.
+
+## Roles
+
+- **Doctor**: dashboard, patients and tooth chart, X-ray analysis and review, reports, prescriptions,
+  agenda, clinical assistant, notifications, team settings.
+- **Secretary**: booking requests, agenda, patient contact details (no medical data).
+- **Patient** (no account): find a practice at `/cabinets` and send a booking request.

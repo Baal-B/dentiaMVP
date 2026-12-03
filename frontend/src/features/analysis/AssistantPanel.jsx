@@ -1,3 +1,5 @@
+import { BookOpen, ExternalLink, Sparkles } from 'lucide-react'
+
 export default function AssistantPanel({ queries }) {
   if (!queries?.length) return null
 
@@ -8,64 +10,73 @@ export default function AssistantPanel({ queries }) {
     const none = q.insufficient_evidence || citations.length === 0
 
     return (
-      <section className="clinic-card" key={q.id} style={{ marginTop: 24 }}>
-        <div className="clinic-card-header">
-          <h2 className="clinic-card-title">Assistant : sources de la littérature</h2>
+      <section className="clinic-card chat-thread" key={q.id} style={{ marginTop: 24 }}>
+        <div className="chat-q">
+          <div className="chat-bubble me">{q.question}</div>
         </div>
-        <div className="clinic-card-body">
-          <p style={{ marginTop: 0 }}>
-            <strong>Question :</strong> <span style={{ color: 'var(--clinic-muted)' }}>{q.question}</span>
-          </p>
 
-          {isMock && (
-            <div className="clinic-notice">
-              <strong>Données fictives.</strong>
-              <span>La base de connaissances est un simulateur : ces extraits ne sont pas de vraies publications.</span>
-            </div>
-          )}
+        <div className="chat-a">
+          <div className="chat-avatar"><span className="ai-orb"><Sparkles size={20} /></span></div>
+          <div className="chat-a-body">
+            <div className="chat-a-name">Assistant DentIA <span>· littérature scientifique</span></div>
 
-          {none ? (
-            <p style={{ marginBottom: 0 }}>
-              Pas assez de preuves dans la base de connaissances pour répondre à cette question.
-            </p>
-          ) : (
-            <>
-              {generated && (
-                <div className="clinic-ai-answer">
-                  <span className="clinic-pill info">Généré par IA</span>
-                  <p className="report-text">{q.answer}</p>
-                  <small style={{ color: 'var(--clinic-muted)' }}>
-                    Résumé automatique des sources ci-dessous ({q.llm_model}). Il peut contenir des erreurs :
-                    vérifiez chaque affirmation dans la source.
-                  </small>
-                </div>
-              )}
+            {isMock && (
+              <div className="clinic-notice">
+                <strong>Données fictives.</strong>
+                <span>La base de connaissances est un simulateur : ces extraits ne sont pas de vraies publications.</span>
+              </div>
+            )}
 
-              <ol className="clinic-sources">
-                {citations.map((c) => (
-                  <li key={c.n}>
-                    <div>
-                      <strong>[{c.n}]</strong> {c.title}
-                      <span style={{ color: 'var(--clinic-muted)' }}> — {c.journal}, {c.year}</span>
-                      {c.url && (
-                        <>
-                          {' '}
-                          <a href={c.url} target="_blank" rel="noopener noreferrer">lien</a>
-                        </>
-                      )}
-                    </div>
-                    <blockquote>{c.passage}</blockquote>
-                  </li>
-                ))}
-              </ol>
+            {none ? (
+              <div className="chat-bubble bot">
+                Je n'ai pas trouvé assez de preuves dans la base de connaissances pour répondre à cette question.
+                Essayez de reformuler, ou d'être plus précis.
+              </div>
+            ) : (
+              <>
+                {generated ? (
+                  <div className="chat-bubble bot">
+                    <span className="clinic-pill info"><Sparkles size={13} /> Résumé généré par IA</span>
+                    <p className="report-text">{q.answer}</p>
+                    <small>
+                      Résumé automatique des sources ci-dessous ({q.llm_model}). Il peut contenir des erreurs :
+                      vérifiez chaque affirmation dans la source.
+                    </small>
+                  </div>
+                ) : (
+                  <div className="chat-bubble bot">Voici les passages les plus pertinents de la base. Aucune réponse n'a été générée.</div>
+                )}
 
-              <p style={{ color: 'var(--clinic-muted)', fontSize: 14, marginBottom: 0 }}>
-                {generated
-                  ? "Extraits en anglais, langue des publications. L'aide à la décision ne remplace pas le jugement du praticien."
-                  : "Extraits bruts des sources (en anglais, langue des publications). Aucune réponse n'a été générée."}
-              </p>
-            </>
-          )}
+                <div className="chat-sources-title"><BookOpen size={16} /> Sources ({citations.length})</div>
+                <ol className="clinic-sources chat-sources">
+                  {citations.map((c) => (
+                    <li key={c.n} className="src-card">
+                      <span className="src-n">{c.n}</span>
+                      <div>
+                        <strong>{c.title}</strong>
+                        <div className="src-meta">
+                          {[c.journal, c.year].filter(Boolean).join(' · ')}
+                          {c.url && (
+                            <a href={c.url} target="_blank" rel="noopener noreferrer"> Ouvrir <ExternalLink size={12} /></a>
+                          )}
+                        </div>
+                        <details>
+                          <summary>Voir l'extrait</summary>
+                          <blockquote>{c.passage}</blockquote>
+                        </details>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+
+                <p className="chat-foot">
+                  {generated
+                    ? "Extraits en anglais, langue des publications. L'aide à la décision ne remplace pas le jugement du praticien."
+                    : 'Extraits bruts des sources (en anglais, langue des publications).'}
+                </p>
+              </>
+            )}
+          </div>
         </div>
       </section>
     )

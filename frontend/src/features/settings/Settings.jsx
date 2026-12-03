@@ -155,7 +155,7 @@ export default function Settings() {
             <label style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 10, opacity: pro.booking_open ? 1 : 0.5 }}>
               <input type="checkbox" checked={pro.booking_listed} disabled={!pro.booking_open}
                 onChange={(e) => set('booking_listed', e.target.checked)} />
-              Apparaître dans l'annuaire des cabinets (ville, adresse et téléphone visibles publiquement)
+              Publier le site du cabinet (adresse et téléphone visibles publiquement)
             </label>
           </div>
         </section>

@@ -233,7 +233,7 @@ export default function Review() {
           <aside className="clinic-card clinic-findings">
             <div className="clinic-card-header">
               <h2 className="clinic-card-title">
-                Résultats <span style={{ color: 'var(--clinic-muted)', fontWeight: 400 }}>({findings.length})</span>
+                Résultats <span className="clinic-pill">{findings.length}</span>
               </h2>
               {!readOnly && findings.length > 0 && (
                 <button
@@ -245,6 +245,12 @@ export default function Review() {
               )}
             </div>
 
+            {!readOnly && findings.length > 0 && (
+              <div className="review-progress">
+                <div className="review-progress-bar"><i style={{ width: `${(decidedCount / findings.length) * 100}%` }} /></div>
+                <span>{decidedCount}/{findings.length} décidés</span>
+              </div>
+            )}
             {findings.length === 0 ? (
               <div className="clinic-card-body">
                 <p style={{ marginTop: 0 }}>Le modèle n'a rien détecté.</p>
@@ -327,7 +333,8 @@ export default function Review() {
               )}
               {analysis.model_info?.disclaimer && (
                 <p style={{ color: 'var(--clinic-muted)', fontSize: 13, margin: '14px 0 0' }}>
-                  {analysis.model_info.disclaimer}
+                  Prototype d'aide à la décision, pas un dispositif médical. Les résultats sont des suggestions
+                  qui doivent être vérifiées et confirmées par un chirurgien-dentiste qualifié.
                 </p>
               )}
             </div>

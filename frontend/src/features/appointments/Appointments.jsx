@@ -3,7 +3,8 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { fmtDateTime, fullName } from '../../lib/format'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, CalendarDays, List } from 'lucide-react'
+import WeekCalendar from '../../components/WeekCalendar'
 import { displayStatus, isPast } from '../../lib/apptStatus'
 
 
@@ -23,6 +24,8 @@ export default function Appointments() {
 const [form, setForm] = useState({ ...emptyForm, patient_id: params.get('patient') ?? '' })
   const [error, setError] = useState('')
   const [isAppointmentFormOpen, setIsAppointmentFormOpen] = useState(false)
+  const [view, setView] = useState('week')
+  const [refreshKey, setRefreshKey] = useState(0)
   
 
   async function load() {
@@ -41,7 +44,24 @@ const [form, setForm] = useState({ ...emptyForm, patient_id: params.get('patient
       .limit(50)
     if (e2) return setError(e2.message)
     setAppts(a)
+    setRefreshKey((k) => k + 1)
   }
+
+  async function loadWeek(from, to) {
+    const { data } = await supabase.from('appointments')
+      .select('id, patient_id, starts_at, ends_at, status, reason')
+      .gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()).order('starts_at')
+    return data ?? []
+  }
+
+  const actions = (a) => a.status === 'scheduled' && (isPast(a) ? (
+    <>
+      <button className="clinic-btn clinic-btn-ghost" onClick={() => setStatus(a.id, 'completed')}>Terminé</button>
+      <button className="clinic-btn clinic-btn-ghost" onClick={() => setStatus(a.id, 'no_show')}>Absent</button>
+    </>
+  ) : (
+    <button className="clinic-btn clinic-btn-ghost" onClick={() => cancel(a.id)}>Annuler</button>
+  ))
 
   useEffect(() => { load() }, [])
 
@@ -85,8 +105,16 @@ const [form, setForm] = useState({ ...emptyForm, patient_id: params.get('patient
 
   return (
     <>
-      <h1 className="clinic-page-title">Rendez-vous</h1>
-      <p className="clinic-page-sub">Planifiez vos consultations.</p>
+      <div className="page-head">
+        <div>
+          <h1 className="clinic-page-title">Rendez-vous</h1>
+          <p className="clinic-page-sub">Planifiez et suivez vos consultations.</p>
+        </div>
+        <div className="seg" role="tablist" aria-label="Affichage">
+          <button type="button" role="tab" aria-selected={view === 'week'} className={view === 'week' ? 'on' : ''} onClick={() => setView('week')}><CalendarDays size={16} /> Semaine</button>
+          <button type="button" role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><List size={16} /> Liste</button>
+        </div>
+      </div>
 
       <section className="clinic-card" style={{ marginBottom: 24 }}>
         <div className="clinic-card-header">
@@ -145,6 +173,19 @@ const [form, setForm] = useState({ ...emptyForm, patient_id: params.get('patient
         </div>
       </section>
 
+      {view === 'week' ? (
+        <section className="clinic-card">
+          <div className="clinic-card-body">
+            <WeekCalendar
+              load={loadWeek}
+              refreshKey={refreshKey}
+              nameOf={(a) => fullName(byId[a.patient_id])}
+              statusOf={(a) => displayStatus(a, STATUS)}
+              renderActions={actions}
+            />
+          </div>
+        </section>
+      ) : (
       <section className="clinic-card">
         <div className="clinic-card-header">
           <h2 className="clinic-card-title">À venir</h2>
@@ -182,6 +223,7 @@ const [form, setForm] = useState({ ...emptyForm, patient_id: params.get('patient
           </table>
         )}
       </section>
+      )}
     </>
   )
 }

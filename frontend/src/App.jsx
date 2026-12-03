@@ -24,6 +24,7 @@ import Cabinets from './features/booking/Cabinets'
 import Events from './features/events/Events'
 import Assistant from './features/assistant/Assistant'
 import Register from './features/auth/Register'
+import SecretaryHome from './features/secretary/SecretaryHome'
 
 
 
@@ -51,13 +52,13 @@ export default function App() {
             <Route path="settings" element={<Settings />} />
             <Route path="prescriptions" element={<Prescriptions />} />
             <Route path="prescriptions/:id" element={<PrescriptionEditor />} />
-            <Route path="requests" element={<Requests />} />    {/* new: the doctor sees the inbox too */}
           </Route>
         </Route>
 
         <Route element={<SecretaryOnly />}>
           <Route path="/secretary" element={<SecretaryLayout />}>
-            <Route index element={<Requests />} />
+            <Route index element={<SecretaryHome />} />
+            <Route path="demandes" element={<Requests />} />
             <Route path="agenda" element={<SecretaryAgenda />} />
             <Route path="patients" element={<SecretaryPatients />} />
           </Route>

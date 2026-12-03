@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Navigate, useNavigate,Link } from 'react-router-dom'
 import { useAuth } from './AuthProvider'
 import '../../styles/clinic.css'
-import logo from '../../assets/logo.png'
+import Logo from '../../components/Logo'
+import AuthAside from '../../components/AuthAside'
 
 export default function Login() {
   const { session, signIn } = useAuth()
@@ -26,18 +27,11 @@ export default function Login() {
 
   return (
     <div className="clinic-auth-shell">
+      <AuthAside />
       <form onSubmit={handleSubmit} className="clinic-auth-card">
         <div className="clinic-brand">
-           <div className="clinic-brand" style={{ marginBottom: 8 }}>
-  <img src={logo} alt="DentIA" className="clinic-brand-mark" /></div>
-          
+          <Logo height={46} className="clinic-brand-mark" />
         </div>
-
-
- 
-
-
-
 
         <h1>Connexion</h1>
         <p className="clinic-subtitle">Accédez à votre espace praticien.</p>
@@ -81,7 +75,7 @@ export default function Login() {
 
         {error && <p className="clinic-error">{error}</p>}
         <p><Link to="/register">Nouveau praticien ? Créer un compte</Link></p>
-        <p><Link to="/cabinets">Vous êtes patient ? Trouver un cabinet</Link></p>
+        <p><Link to="/cabinets">Vous êtes patient ? Prendre rendez-vous</Link></p>
       </form>
     </div>
   )
